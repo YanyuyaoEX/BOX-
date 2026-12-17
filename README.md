@@ -1,5 +1,7 @@
 # BOX启动器
 
+> 仓库地址：https://github.com/YanyuyaoEX/BOX- ，最新版下载见 [Releases](https://github.com/YanyuyaoEX/BOX-/releases/latest)。
+
 《绝地潜兵2》BOX 工具的配套启动器。解决两件重复劳动：
 
 1. 每次 BOX 更新都要手动去网盘找最新版下载；
@@ -50,9 +52,9 @@ BOX启动器/
 ## 从源码构建
 
 ```powershell
-dotnet build BoxLauncher/BoxLauncher.csproj -c Release
+dotnet build BoxLauncher.csproj -c Release
 
-dotnet publish BoxLauncher/BoxLauncher.csproj -c Release -r win-x64 --self-contained true `
+dotnet publish BoxLauncher.csproj -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
   -p:EnableCompressionInSingleFile=true -o publish
 ```
@@ -61,17 +63,11 @@ dotnet publish BoxLauncher/BoxLauncher.csproj -c Release -r win-x64 --self-conta
 
 ## 发布新版本（触发自动更新）
 
-1. 改 `BoxLauncher/BoxLauncher.csproj` 里的 `<Version>`（例如 `1.0.1`）；
-2. 提交并推送 tag：
+1. 改 `BoxLauncher.csproj` 里的 `<Version>`（例如 `1.0.1`）并提交推送到 `main`；
+2. GitHub Actions 自动编译该版本并把 exe 挂到 Release `v1.0.1`（Release 已存在则覆盖附件）；
+3. 所有旧版启动器下次打开时会检测到 `v1.0.1` 并提示更新。
 
-```powershell
-git tag v1.0.1
-git push origin v1.0.1
-```
-
-GitHub Actions 会自动编译并把 `BOX启动器.exe` 挂到 Release。所有旧版启动器下次打开时会检测到 `v1.0.1` 并提示更新。
-
-也支持手动运行工作流（Actions → build → Run workflow），但只有打 `v*` tag 时才会创建 Release。
+也可以手动打 tag：`git tag v1.0.1; git push origin v1.0.1`（同样触发构建）。
 
 ## 常见问题
 
