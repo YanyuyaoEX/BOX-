@@ -1,0 +1,92 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.ver.outputs.v }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 读取版本号
+        id: ver
+        shell: pwsh
+        run: |
+          [xml]$csproj = Get-Content BoxLauncher.csproj
+          $v = $csproj.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if (-not $v) { $v = '1.0.0' }
+          Write-Host "版本：$v"
+          "v=$v" >> $env:GITHUB_OUTPUT
+
+      - name: 还原依赖
+        run: dotnet restore BoxLauncher.csproj
+
+      - name: 编译
+        run: dotnet build BoxLauncher.csproj -c Release --no-restore
+
+      - name: 发布单文件（win-x64 自包含）
+        run: >
+          dotnet publish BoxLauncher.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -o publish
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: launcher
+          path: publish/*.exe
+          if-no-files-found: error
+
+  # 该版本还没有 Release 时，自动创建并把 exe 挂上去；
+  # 启动器里的“检查启动器更新”读的就是这个 Release。
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 检查 Release 是否已存在
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "v${{ needs.build.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: 下载构建产物
+        if: steps.check.outputs.exists == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          name: launcher
+          path: dist
+
+      - name: 创建 Release
+        if: steps.check.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.build.outputs.version }}
+          name: BOX启动器 v${{ needs.build.outputs.version }}
+          body: |
+            自动构建的 BOX启动器 v${{ needs.build.outputs.version }}。
+            下载 exe（win-x64 自包含单文件）直接运行，无需安装 .NET。
+          files: dist/*.exe
+          fail_on_unmatched_files: true
