@@ -13,8 +13,8 @@
     <Product>BOX启动器</Product>
     <AssemblyTitle>BOX启动器</AssemblyTitle>
     <Description>BOX绝地潜兵2 自动更新、卡密跟随与管理员启动工具</Description>
-    <Version>1.0.1</Version>
-    <FileVersion>1.0.1.0</FileVersion>
+    <Version>1.0.2</Version>
+    <FileVersion>1.0.2.0</FileVersion>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <DebugType>none</DebugType>

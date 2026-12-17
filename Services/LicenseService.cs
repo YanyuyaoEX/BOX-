@@ -221,7 +221,7 @@ public static class LicenseService
 
         // 2) 清理 download 目录中比新版更旧的其他版本及其卡密
         var downloadDir = Path.GetDirectoryName(Path.GetFullPath(newExePath));
-        if (downloadDir == null || !VersionService.TryParseDate(Path.GetFileName(newExePath), out var newDate)) return;
+        if (downloadDir == null) return;
 
         try
         {
@@ -230,8 +230,7 @@ public static class LicenseService
                 var name = Path.GetFileName(f);
                 if (!VersionService.IsExeName(name)) continue;
                 if (string.Equals(Path.GetFullPath(f), Path.GetFullPath(newExePath), StringComparison.OrdinalIgnoreCase)) continue;
-                if (!VersionService.TryParseDate(name, out var d)) continue;
-                if (!VersionService.IsOlderThan(d, newDate)) continue;
+                if (!VersionService.IsOlderThan(name, Path.GetFileName(newExePath))) continue;
 
                 TryDelete(f, "更旧版本主程序");
                 TryDelete(LicPathFor(f), "更旧版本卡密");

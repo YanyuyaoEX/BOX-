@@ -102,6 +102,28 @@ public sealed class UpdateService
                 };
             }
 
+            // 日期相同但修订后缀不同（如 BOX一1217-B.exe 比 BOX一1217.exe 新）：按修订号比较
+            if (remote.HasValidDate && local.Date == remote.Date)
+            {
+                if (VersionService.IsNewer(remote.Name, local.FileName))
+                {
+                    return new CheckResult
+                    {
+                        State = CheckState.NewerAvailable,
+                        Remote = remote,
+                        Local = local,
+                        Message = $"发现新版本：{remote.Name}（本地 {local.FileName}），准备下载…",
+                    };
+                }
+                return new CheckResult
+                {
+                    State = CheckState.OlderNeedsConfirm,
+                    Remote = remote,
+                    Local = local,
+                    Message = $"云端最新版（{remote.Name}）的修订号早于本地当前版本（{local.FileName}），可能网盘尚未更新或发生了版本回退。",
+                };
+            }
+
             // 云端更新（含跨年：本地 12 月、云端 1 月）
             if (!remote.HasValidDate || VersionService.IsRemoteNewer(local.Date, remote.Date))
             {
