@@ -12,20 +12,26 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    outputs:
-      version: ${{ steps.ver.outputs.v }}
     steps:
-      - name: 检出代码
-        uses: actions/checkout@v4
-
       - name: 安装 .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
+      # 本仓库是 SHA-256 对象格式，actions/checkout 按提交号拉不到；
+      # 直接走 codeload 下载源码包（不依赖 git 协议）。
+      - name: 下载源码
+        shell: pwsh
+        run: |
+          $url = "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}"
+          Invoke-WebRequest -Uri $url -OutFile src.tar.gz
+          New-Item -ItemType Directory -Force -Path src | Out-Null
+          tar -xzf src.tar.gz -C src --strip-components=1
+
       - name: 读取版本号
         id: ver
         shell: pwsh
+        working-directory: src
         run: |
           [xml]$csproj = Get-Content BoxLauncher.csproj
           $v = $csproj.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
@@ -33,13 +39,8 @@ jobs:
           Write-Host "版本：$v"
           "v=$v" >> $env:GITHUB_OUTPUT
 
-      - name: 还原依赖
-        run: dotnet restore BoxLauncher.csproj
-
-      - name: 编译
-        run: dotnet build BoxLauncher.csproj -c Release --no-restore
-
       - name: 发布单文件（win-x64 自包含）
+        working-directory: src
         run: >
           dotnet publish BoxLauncher.csproj -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
@@ -49,44 +50,22 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: launcher
-          path: publish/*.exe
+          path: src/publish/*.exe
           if-no-files-found: error
 
-  # 该版本还没有 Release 时，自动创建并把 exe 挂上去；
-  # 启动器里的“检查启动器更新”读的就是这个 Release。
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@v4
-
-      - name: 检查 Release 是否已存在
-        id: check
+      # 该版本还没有 Release 就新建并挂上 exe；已有就覆盖附件。
+      # 启动器里的「检查启动器更新」读的就是这个 Release。
+      - name: 创建或更新 Release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          if gh release view "v${{ needs.build.outputs.version }}" >/dev/null 2>&1; then
-            echo "exists=true" >> $GITHUB_OUTPUT
-          else
-            echo "exists=false" >> $GITHUB_OUTPUT
-          fi
-
-      - name: 下载构建产物
-        if: steps.check.outputs.exists == 'false'
-        uses: actions/download-artifact@v4
-        with:
-          name: launcher
-          path: dist
-
-      - name: 创建 Release
-        if: steps.check.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ needs.build.outputs.version }}
-          name: BOX启动器 v${{ needs.build.outputs.version }}
-          body: |
-            自动构建的 BOX启动器 v${{ needs.build.outputs.version }}。
-            下载 exe（win-x64 自包含单文件）直接运行，无需安装 .NET。
-          files: dist/*.exe
-          fail_on_unmatched_files: true
+          $tag = "v${{ steps.ver.outputs.v }}"
+          $exe = (Get-ChildItem "src/publish/*.exe" | Select-Object -First 1).FullName
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag "$exe" --title "BOX启动器 $tag" --notes "自动构建的 BOX启动器 $tag（win-x64 自包含单文件）。下载 exe 直接运行，无需安装 .NET。"
+          } else {
+            gh release upload $tag "$exe" --clobber
+          }
