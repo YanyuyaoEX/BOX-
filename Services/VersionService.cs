@@ -24,7 +24,7 @@ public static class VersionService
     {
         if (string.IsNullOrEmpty(licFileName)) return null;
         if (!licFileName.EndsWith(".lic", StringComparison.OrdinalIgnoreCase)) return null;
-        return licFileName[..^4];
+        return licFileName.Substring(0, licFileName.Length - 4);
     }
 
     /// <summary>从文件名解析 MMDD 日期；跨年时自动推断年份（1 月初把 12 月的文件归到上一年）。</summary>

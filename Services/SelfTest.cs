@@ -61,9 +61,9 @@ public static class SelfTest
 
             var len = new FileInfo(temp).Length;
             var head = new byte[2];
-            await using (var fs = File.OpenRead(temp))
+            using (var fs = File.OpenRead(temp))
             {
-                _ = await fs.ReadAsync(head.AsMemory(0, 2)).ConfigureAwait(false);
+                fs.Read(head, 0, 2);
             }
             Line($"下载完成：{len} 字节，文件头 {(char)head[0]}{(char)head[1]}");
             File.Delete(temp);

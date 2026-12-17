@@ -4,11 +4,11 @@ namespace BoxLauncher.Models;
 public sealed class LocalVersion
 {
     /// <summary>文件名，例如 BOX一1217.exe。</summary>
-    public required string FileName { get; init; }
+    public string FileName { get; set; } = "";
 
     /// <summary>exe 的完整路径。</summary>
-    public required string ExePath { get; init; }
+    public string ExePath { get; set; } = "";
 
     /// <summary>从文件名解析出的日期。</summary>
-    public DateTime Date { get; init; }
+    public DateTime Date { get; set; }
 }

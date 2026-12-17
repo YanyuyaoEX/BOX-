@@ -171,7 +171,8 @@ public sealed class UpdateService
                 throw new LauncherException("下载得到的文件不是有效的 Windows 可执行文件（可能被网盘风控拦截），已丢弃。");
 
             // 校验通过后才改名为正式文件名（覆盖同名旧文件）
-            File.Move(tempFile, finalPath, true);
+            if (File.Exists(finalPath)) File.Delete(finalPath);
+            File.Move(tempFile, finalPath);
             LogService.Info($"下载完成：{remote.Name}（{fi.Length} 字节）");
 
             // 卡密迁移

@@ -24,7 +24,7 @@
 
 ```
 BOX启动器/
-├─ BOX启动器.exe       win-x64 自包含单文件，免安装 .NET 运行时
+├─ BOX启动器.exe       单个 exe 约 100 KB，基于 Windows 自带的 .NET Framework 4.8，无需另装运行时
 ├─ config.json         配置（首次运行生成，可随文件夹移动）
 ├─ download/           BOX一MMDD.exe 与其同名 .lic
 ├─ temp/               下载中的临时文件（完成/取消后清理）
@@ -53,13 +53,13 @@ BOX启动器/
 
 ```powershell
 dotnet build BoxLauncher.csproj -c Release
-
-dotnet publish BoxLauncher.csproj -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:EnableCompressionInSingleFile=true -o publish
+dotnet publish BoxLauncher.csproj -c Release -o publish
 ```
 
-产物：`publish\BOX启动器.exe`（约 63 MB，单文件）。
+产物：`publish\BOX启动器.exe`（约 100 KB，单个 exe，无其他依赖文件）。
+
+> 为什么用 .NET Framework 4.8 而不是自包含 .NET 8：自包含会把整个 WPF 运行时打进 exe（约 66 MB，比 BOX 本体还大）；
+> .NET Framework 4.8 是 Windows 10 1903+ / Windows 11 自带的系统组件，直接调用它可以把 exe 压到 100 KB 左右。
 
 ## 发布新版本（触发自动更新）
 

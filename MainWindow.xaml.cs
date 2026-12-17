@@ -33,11 +33,14 @@ public partial class MainWindow : Window
         _update = new UpdateService(_lanzou);
 
         // 解析 config.json 里的 GitHub 仓库（owner/repo）；留空则隐藏相关入口
-        var parts = (_config.Current.GitHubRepo ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var parts = (_config.Current.GitHubRepo ?? "").Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
         if (parts.Length == 2)
         {
             _ghOwner = parts[0];
-            _ghRepo = parts[1].Replace(".git", "", StringComparison.OrdinalIgnoreCase);
+            _ghRepo = parts[1];
+            if (_ghRepo.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
+                _ghRepo = _ghRepo.Substring(0, _ghRepo.Length - 4);
         }
         var hasRepo = _ghOwner.Length > 0 && _ghRepo.Length > 0;
 

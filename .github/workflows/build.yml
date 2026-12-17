@@ -39,12 +39,9 @@ jobs:
           Write-Host "版本：$v"
           "v=$v" >> $env:GITHUB_OUTPUT
 
-      - name: 发布单文件（win-x64 自包含）
+      - name: 发布（.NET Framework 4.8 单文件）
         working-directory: src
-        run: >
-          dotnet publish BoxLauncher.csproj -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true -o publish
+        run: dotnet publish BoxLauncher.csproj -c Release -o publish
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
@@ -65,7 +62,7 @@ jobs:
           $exe = (Get-ChildItem "src/publish/*.exe" | Select-Object -First 1).FullName
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag "$exe" --title "BOX启动器 $tag" --notes "自动构建的 BOX启动器 $tag（win-x64 自包含单文件）。下载 exe 直接运行，无需安装 .NET。"
+            gh release create $tag "$exe" --title "BOX启动器 $tag" --notes "自动构建的 BOX启动器 $tag（单文件 exe，约 100 KB，使用 Windows 自带的 .NET Framework 4.8）。下载后直接运行。"
           } else {
             gh release upload $tag "$exe" --clobber
           }

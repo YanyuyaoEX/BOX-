@@ -40,7 +40,7 @@ public static class AcwScV2
         try
         {
             var q = new char[Pos.Length];
-            Array.Fill(q, '0');
+            for (var i = 0; i < q.Length; i++) q[i] = '0';
             for (int x = 0; x < arg1.Length; x++)
             {
                 char ch = arg1[x];
